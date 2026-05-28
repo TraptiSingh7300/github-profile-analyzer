@@ -4,32 +4,33 @@ const axios = require('axios');
 require('dotenv').config();
 
 const app = express();
-app.use(express.json()); // Allows your server to read incoming JSON data
+app.use(express.json()); 
 
-// Set up a connection pool to talk to MySQL
+
 const db = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    port: 21540,                        
+    ssl: { rejectUnauthorized: false }, 
     waitForConnections: true,
     connectionLimit: 10
 });
 
-// --- API 1: Fetch from GitHub & Store/Update Insights ---
 app.post('/api/analyze/:username', async (req, res) => {
     const { username } = req.params;
 
     try {
-        // Fetch data from GitHub public API
+        
         const githubResponse = await axios.get(`https://api.github.com/users/${username}`, {
             headers: { 'User-Agent': 'Nodejs-Intern-Assignment' }
         });
 
-        // Pull out the specific insights we want to keep
+        
         const { login, name, avatar_url, public_repos, followers, following, bio } = githubResponse.data;
 
-        // SQL statement to save data, or update it if the user already exists
+        
         const sqlQuery = `
             INSERT INTO tracked_profiles (username, display_name, avatar_url, public_repos, followers_count, following_count, bio)
             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -58,7 +59,7 @@ app.post('/api/analyze/:username', async (req, res) => {
     }
 });
 
-// --- API 2: Get All Analyzed Profiles List ---
+
 app.get('/api/profiles', async (req, res) => {
     try {
         const [rows] = await db.execute('SELECT id, username, display_name, public_repos, followers_count FROM tracked_profiles ORDER BY analyzed_at DESC');
@@ -68,7 +69,7 @@ app.get('/api/profiles', async (req, res) => {
     }
 });
 
-// --- API 3: Get Details of a Single Profile from DB ---
+
 app.get('/api/profiles/:username', async (req, res) => {
     const { username } = req.params;
     try {
@@ -84,6 +85,6 @@ app.get('/api/profiles/:username', async (req, res) => {
     }
 });
 
-// Launch Server
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Backend server actively running on port ${PORT}`));
